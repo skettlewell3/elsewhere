@@ -101,8 +101,24 @@ class AppLaunchController extends Controller
         }
 
         /*
-         * Suspended and removed memberships
-         * cannot automatically enrol again.
+         * Deactivated memberships belong to users who
+         * voluntarily left the application.
+         *
+         * They must use the dedicated reactivation process.
+         * Never send them through initial provisioning again.
+         */
+        if ($membership->status === 'deactivated') {
+            return redirect()
+                ->route('discover')
+                ->with(
+                    'app_launch_message',
+                    "Your {$app->name} profile is deactivated. It must be reactivated before you can play."
+                );
+        }
+
+        /*
+         * Suspended and removed memberships cannot
+         * be reactivated by the user.
          */
         if ($membership->status === 'suspended') {
             return redirect()

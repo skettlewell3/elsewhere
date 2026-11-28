@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AppEnrolmentController;
 use App\Http\Controllers\AppLaunchController;
+use App\Http\Controllers\AppReactivationController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -95,6 +96,18 @@ Route::post('/apps/{app:slug}/enrol', [
     AppEnrolmentController::class,
     'store',
 ])->name('apps.enrol.store');
+
+Route::get('/apps/{app:slug}/reactivate', [
+    AppReactivationController::class,
+    'show',
+])->name('apps.reactivate');
+
+Route::post('/apps/{app:slug}/reactivate', [
+    AppReactivationController::class,
+    'store',
+])
+    ->middleware('throttle:5,1')
+    ->name('apps.reactivate.store');
 
 Route::get('/apps/{app:slug}/launch', [
     AppLaunchController::class,
