@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppDeactivationController;
 use App\Http\Controllers\AppEnrolmentController;
 use App\Http\Controllers\AppLaunchController;
 use App\Http\Controllers\AppReactivationController;
@@ -96,6 +97,18 @@ Route::post('/apps/{app:slug}/enrol', [
     AppEnrolmentController::class,
     'store',
 ])->name('apps.enrol.store');
+
+Route::get('/apps/{app:slug}/deactivate', [
+    AppDeactivationController::class,
+    'show',
+])->name('apps.deactivate');
+
+Route::post('/apps/{app:slug}/deactivate', [
+    AppDeactivationController::class,
+    'store',
+])
+    ->middleware('throttle:5,1')
+    ->name('apps.deactivate.store');
 
 Route::get('/apps/{app:slug}/reactivate', [
     AppReactivationController::class,

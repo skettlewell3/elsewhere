@@ -26,6 +26,8 @@ class AppReactivationTest extends TestCase
     {
         parent::setUp();
 
+        $this->withoutVite();
+
         if (DB::getDriverName() !== 'sqlite') {
             $this->markTestSkipped(
                 'These isolated tests require SQLite.'
