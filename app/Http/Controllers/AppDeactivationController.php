@@ -71,9 +71,10 @@ class AppDeactivationController extends Controller
 
         return redirect()
             ->route('discover')
-            ->with(
-                'app_launch_message',
-                "Your {$app->name} profile has been deactivated. You can reactivate it whenever you choose."
-            );
+            ->with([
+                'app_launch_message' =>
+                    "{$app->name} profile deactivated. You can reactivate it anytime from Discover.",
+                'app_launch_type' => 'success',
+            ]);
     }
 }

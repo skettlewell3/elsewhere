@@ -30,5 +30,7 @@
             </main>
 
         </div>
+
+        <x-feedback.toast />
     </body>
 </html>

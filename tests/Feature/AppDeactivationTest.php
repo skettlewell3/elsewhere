@@ -260,7 +260,11 @@ class AppDeactivationTest extends TestCase
             ->assertRedirect(route('discover'))
             ->assertSessionHas(
                 'app_launch_message',
-                'Your Perfect10 profile has been deactivated. You can reactivate it whenever you choose.'
+                'Perfect10 profile deactivated. You can reactivate it anytime from Discover.'
+            )
+            ->assertSessionHas(
+                'app_launch_type',
+                'success'
             );
 
         $this->assertDatabaseHas('app_memberships', [
