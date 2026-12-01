@@ -3,12 +3,6 @@
 @section('title', 'Discover')
 
 @section('content')
-    @if(session('app_launch_message'))
-        <div class="app-launch-message" role="status">
-            {{ session('app_launch_message') }}
-        </div>
-    @endif
-
     <div class="apps-grid">
         @forelse($apps as $app)
             <x-apps.appcard

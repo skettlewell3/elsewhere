@@ -41,9 +41,26 @@
                 null,
             ],
 
-            default => [
+            'removed' => [
+                'Access Removed',
+                null,
+            ],
+
+            'deactivated' => [
+                'Reactivate Profile',
+                route('apps.reactivate', [
+                    'app' => $app->slug,
+                ]),
+            ],
+
+            null => [
                 'Create Profile',
                 $launchUrl,
+            ],
+
+            default => [
+                'Unavailable',
+                null,
             ],
         };
     }

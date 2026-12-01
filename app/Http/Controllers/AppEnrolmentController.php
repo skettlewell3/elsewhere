@@ -39,6 +39,15 @@ class AppEnrolmentController extends Controller
             return redirect()->route('apps.launch', $app);
         }
 
+        if ($membership?->status === 'deactivated') {
+            return redirect()
+                ->route('discover')
+                ->with(
+                    'app_launch_message',
+                    "Your {$app->name} profile is deactivated. It must be reactivated before you can play."
+                );
+        }
+
         if ($membership?->status === 'suspended') {
             return redirect()
                 ->route('discover')
