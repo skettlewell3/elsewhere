@@ -8,6 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('registration:recover-failed --apply')
-    ->everyFifteenMinutes()
-    ->withoutOverlapping();
+if (config('elsewhere.registration_recovery_enabled', false)) {
+    Schedule::command('registration:recover-failed --apply')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping();
+}
