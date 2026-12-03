@@ -356,4 +356,48 @@ class AppEnrolmentControllerTest extends TestCase
                 'Registration could not be completed. Please try again later.'
             );
     }
+
+    public function test_enrolment_is_rate_limited(): void
+    {
+        $app = $this->createApp();
+        $user = $this->signIn();
+
+        config()->set('app_enrolment.enabled', true);
+
+        $service = Mockery::mock(
+            AppEnrolmentService::class
+        );
+
+        $service->shouldReceive('enrol')
+            ->times(5)
+            ->withArgs(function (
+                AccountUser $actualUser,
+                App $actualApp
+            ) use ($user, $app): bool {
+                return $actualUser->auth_id === $user->auth_id
+                    && $actualApp->app_id === $app->app_id;
+            })
+            ->andReturn(
+                new AppMembership([
+                    'auth_id' => self::AUTH_ID,
+                    'app_id' => $app->app_id,
+                    'status' => 'active',
+                ])
+            );
+
+        $this->app->instance(
+            AppEnrolmentService::class,
+            $service
+        );
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post($this->submitUrl())
+                ->assertRedirect(
+                    route('apps.launch', $app)
+                );
+        }
+
+        $this->post($this->submitUrl())
+            ->assertStatus(429);
+    }
 }

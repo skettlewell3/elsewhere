@@ -96,7 +96,9 @@ Route::get('/apps/{app:slug}/enrol', [
 Route::post('/apps/{app:slug}/enrol', [
     AppEnrolmentController::class,
     'store',
-])->name('apps.enrol.store');
+])
+    ->middleware('throttle:5,1')
+    ->name('apps.enrol.store');
 
 Route::get('/apps/{app:slug}/deactivate', [
     AppDeactivationController::class,
