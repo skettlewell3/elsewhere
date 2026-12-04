@@ -2,8 +2,6 @@
 
 return [
 
-    'registration_recovery_enabled' => env('REGISTRATION_RECOVERY_ENABLED', false),
-
     'regions' => [
 
         'elsewhere.uk.com' => [
