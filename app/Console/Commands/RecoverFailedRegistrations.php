@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Auth\FailedRegistrationRecoveryService;
+use App\Services\Auth\SensitiveExceptionReporter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -67,7 +68,11 @@ class RecoverFailedRegistrations extends Command
                     $unresolved++;
                 }
             } catch (Throwable $exception) {
-                report($exception);
+                SensitiveExceptionReporter::report(
+                    'failed_registration_recovery',
+                    $exception,
+                    (int) $attemptId
+                );
 
                 $this->error(
                     "Attempt {$attemptId}: recovery failed"

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\App;
 use App\Models\AppMembership;
 use App\Services\Apps\AppEnrolmentService;
+use App\Services\Auth\SensitiveExceptionReporter;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -106,7 +107,10 @@ class AppEnrolmentController extends Controller
                     'This application registration cannot be completed.'
                 );
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'application_enrolment',
+                $exception
+            );
 
             return redirect()
                 ->route('apps.enrol', $app)

@@ -26,7 +26,7 @@ class SupabaseAuthService
                         'password' => $password,
                     ]
                 );
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException) {
             throw new SupabaseLoginException('unavailable');
         }
 
@@ -124,7 +124,7 @@ class SupabaseAuthService
                         ],
                     ]
                 );
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException) {
             return [
                 'outcome' => 'uncertain',
                 'auth_id' => null,
@@ -211,12 +211,27 @@ class SupabaseAuthService
         $url = rtrim(config('services.supabase.url'), '/');
         $key = config('services.supabase.publishable_key');
 
-        Http::withHeaders([
-            'apikey' => $key,
-            'Authorization' => 'Bearer '.$accessToken,
-        ])->post(
-            "{$url}/auth/v1/logout?scope=local"
-        )->throw();
+        try {
+            $response = Http::withHeaders([
+                'apikey' => $key,
+                'Authorization' => 'Bearer '.$accessToken,
+            ])
+                ->timeout(10)
+                ->post(
+                    "{$url}/auth/v1/logout?scope=local"
+                );
+        } catch (ConnectionException) {
+            throw new RuntimeException(
+                'supabase_logout_unavailable'
+            );
+        }
+
+        if ($response->failed()) {
+            throw new RuntimeException(
+                'supabase_logout_failed (HTTP '
+                .$response->status().')'
+            );
+        }
     }
 
     public function refreshSession(string $refreshToken): array
@@ -224,24 +239,39 @@ class SupabaseAuthService
         $url = rtrim(config('services.supabase.url'), '/');
         $key = config('services.supabase.publishable_key');
 
-        $response = Http::withHeaders([
-            'apikey' => $key,
-        ])->post(
-            "{$url}/auth/v1/token?grant_type=refresh_token",
-            [
-                'refresh_token' => $refreshToken,
-            ]
-        );
-
-        if ($response->failed()) {
+        try {
+            $response = Http::withHeaders([
+                'apikey' => $key,
+            ])
+                ->timeout(10)
+                ->post(
+                    "{$url}/auth/v1/token?grant_type=refresh_token",
+                    [
+                        'refresh_token' => $refreshToken,
+                    ]
+                );
+        } catch (ConnectionException) {
             throw new RuntimeException(
-                $response->json('msg')
-                ?? $response->json('error_description')
-                ?? 'Unable to refresh session.'
+                'supabase_refresh_unavailable'
             );
         }
 
-        return $response->json();
+        if ($response->failed()) {
+            throw new RuntimeException(
+                'supabase_refresh_failed (HTTP '
+                .$response->status().')'
+            );
+        }
+
+        $result = $response->json();
+
+        if (! is_array($result)) {
+            throw new RuntimeException(
+                'supabase_refresh_invalid_response'
+            );
+        }
+
+        return $result;
     }
 
     /**
@@ -271,10 +301,9 @@ class SupabaseAuthService
                         'email' => $email,
                     ]
                 );
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException) {
             throw new RuntimeException(
-                'supabase_recovery_unavailable',
-                previous: $exception
+                'supabase_recovery_unavailable'
             );
         }
 
@@ -311,10 +340,9 @@ class SupabaseAuthService
                         'type' => 'recovery',
                     ]
                 );
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException) {
             throw new RuntimeException(
-                'supabase_recovery_verification_unavailable',
-                previous: $exception
+                'supabase_recovery_verification_unavailable'
             );
         }
 
@@ -361,10 +389,9 @@ class SupabaseAuthService
                         'password' => $password,
                     ]
                 );
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException) {
             throw new RuntimeException(
-                'supabase_password_update_unavailable',
-                previous: $exception
+                'supabase_password_update_unavailable'
             );
         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\Auth\RegistrationService;
+use App\Services\Auth\SensitiveExceptionReporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -60,7 +61,10 @@ class RegistrationController extends Controller
                 $validated['invite_code']
             );
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'registration_request',
+                $exception
+            );
 
             return back()
                 ->withErrors([

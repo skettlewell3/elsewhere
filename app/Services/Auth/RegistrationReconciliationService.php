@@ -153,7 +153,11 @@ class RegistrationReconciliationService
                 );
             }
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'registration_reconciliation_verification',
+                $exception,
+                $attemptId
+            );
 
             return $this->result(
                 'unresolved',
@@ -264,7 +268,11 @@ class RegistrationReconciliationService
                 }
             }, 3);
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'registration_reconciliation_finalisation',
+                $exception,
+                $attemptId
+            );
 
             /*
              * Transaction rollback restores the

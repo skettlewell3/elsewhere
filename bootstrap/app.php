@@ -24,10 +24,18 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->dontFlash([
+            'current_password',
+            'password',
+            'password_confirmation',
             'token',
+            'token_hash',
             'access_token',
             'refresh_token',
             'client_secret',
             'code_verifier',
+            'code',
+            'state',
+            'invite_code',
+            'signup_reservation_token',
         ]);
     })->create();

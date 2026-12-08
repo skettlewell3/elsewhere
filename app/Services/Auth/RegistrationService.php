@@ -85,7 +85,11 @@ class RegistrationService
                 $token
             );
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'registration_supabase_signup',
+                $exception,
+                $attemptId
+            );
 
             $this->markUncertain(
                 $attemptId,
@@ -184,7 +188,11 @@ class RegistrationService
                 )
                 ->first();
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'registration_account_verification',
+                $exception,
+                $attemptId
+            );
 
             $this->markUncertain(
                 $attemptId,
@@ -300,7 +308,11 @@ class RegistrationService
                 }
             }, 3);
         } catch (Throwable $exception) {
-            report($exception);
+            SensitiveExceptionReporter::report(
+                'registration_finalisation',
+                $exception,
+                $attemptId
+            );
 
             $this->markUncertain(
                 $attemptId,
