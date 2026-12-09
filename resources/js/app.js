@@ -1,3 +1,11 @@
+import {
+    initialisePasswordVisibility,
+    initialisePasswordConfirmation
+} from './password-fields.js';
+
+initialisePasswordVisibility();
+initialisePasswordConfirmation();
+
 function initialiseDashboardCalendar() {
 
     const calendar = document.querySelector(

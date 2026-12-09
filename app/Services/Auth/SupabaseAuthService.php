@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\Exceptions\PasswordRecoveryException;
 use App\Exceptions\SupabaseLoginException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -275,7 +276,7 @@ class SupabaseAuthService
     }
 
     /**
-     * Ask Supabase to email a recovery link.
+     * Ask Supabase to email a recovery code.
      *
      * The redirect URL is explicitly supplied by Elsewhere,
      * so local development does not depend on the deployed
@@ -293,6 +294,7 @@ class SupabaseAuthService
                 'apikey' => $key,
             ])
                 ->acceptJson()
+                ->withoutRedirecting()
                 ->timeout(15)
                 ->post(
                     "{$url}/auth/v1/recover?redirect_to="
@@ -302,28 +304,45 @@ class SupabaseAuthService
                     ]
                 );
         } catch (ConnectionException) {
-            throw new RuntimeException(
-                'supabase_recovery_unavailable'
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::UNAVAILABLE
             );
         }
 
-        if ($response->failed()) {
-            throw new RuntimeException(
-                $response->status() === 429
-                    ? 'supabase_recovery_rate_limited'
-                    : 'supabase_recovery_failed'
+        if ($response->successful()) {
+            return;
+        }
+
+        if ($response->status() === 429) {
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::RATE_LIMITED
             );
         }
+
+        if (
+            $response->serverError()
+            || $response->status() === 408
+        ) {
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::UNAVAILABLE
+            );
+        }
+
+        throw new PasswordRecoveryException(
+            PasswordRecoveryException::UNEXPECTED
+        );
     }
 
     /**
-     * Exchange a one-time recovery token hash for a
-     * temporary Supabase access token.
+     * Exchange a one-time email recovery code for a
+     * temporary Supabase recovery session.
      *
      * This does not create a Laravel login session.
      */
-    public function verifyRecoveryToken(string $tokenHash): string
-    {
+    public function verifyRecoveryCode(
+        string $email,
+        string $recoveryCode
+    ): array {
         $url = rtrim(config('services.supabase.url'), '/');
         $key = config('services.supabase.publishable_key');
 
@@ -332,35 +351,74 @@ class SupabaseAuthService
                 'apikey' => $key,
             ])
                 ->acceptJson()
+                ->withoutRedirecting()
                 ->timeout(10)
                 ->post(
                     "{$url}/auth/v1/verify",
                     [
-                        'token_hash' => $tokenHash,
+                        'email' => $email,
+                        'token' => $recoveryCode,
                         'type' => 'recovery',
                     ]
                 );
         } catch (ConnectionException) {
-            throw new RuntimeException(
-                'supabase_recovery_verification_unavailable'
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::UNAVAILABLE
             );
         }
 
-        if ($response->failed()) {
-            throw new RuntimeException(
-                'supabase_recovery_token_invalid'
-            );
+        if (! $response->successful()) {
+            $errorCode = $response->json('error_code')
+                ?? $response->json('code');
+
+            $reason = match (true) {
+                $response->status() === 429 => PasswordRecoveryException::RATE_LIMITED,
+
+                $response->serverError(),
+                $response->status() === 408 => PasswordRecoveryException::UNAVAILABLE,
+
+                $errorCode === 'otp_expired' => PasswordRecoveryException::INVALID_CODE,
+
+                default => PasswordRecoveryException::UNEXPECTED,
+            };
+
+            throw new PasswordRecoveryException($reason);
         }
 
         $accessToken = $response->json('access_token');
+        $expiresAt = $response->json('expires_at');
 
-        if (! is_string($accessToken) || $accessToken === '') {
-            throw new RuntimeException(
-                'supabase_recovery_session_missing'
+        if (
+            ! is_string($accessToken)
+            || $accessToken === ''
+        ) {
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::UNEXPECTED
             );
         }
 
-        return $accessToken;
+        if (
+            ! is_int($expiresAt)
+            || $expiresAt <= now()->timestamp
+        ) {
+            try {
+                $this->signOut($accessToken);
+            } catch (\Throwable $exception) {
+                SensitiveExceptionReporter::report(
+                    'password_recovery_session_cleanup',
+                    $exception
+                );
+            }
+
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::UNEXPECTED
+            );
+        }
+
+        return [
+            'access_token' => $accessToken,
+            'expires_at' => $expiresAt,
+        ];
     }
 
     /**
@@ -382,6 +440,7 @@ class SupabaseAuthService
                 'Authorization' => 'Bearer '.$accessToken,
             ])
                 ->acceptJson()
+                ->withoutRedirecting()
                 ->timeout(10)
                 ->put(
                     "{$url}/auth/v1/user",
@@ -390,15 +449,38 @@ class SupabaseAuthService
                     ]
                 );
         } catch (ConnectionException) {
-            throw new RuntimeException(
-                'supabase_password_update_unavailable'
+            throw new PasswordRecoveryException(
+                PasswordRecoveryException::UNAVAILABLE
             );
         }
 
-        if ($response->failed()) {
-            throw new RuntimeException(
-                'supabase_password_update_failed'
-            );
+        if ($response->successful()) {
+            return;
         }
+
+        $errorCode = $response->json('error_code')
+            ?? $response->json('code');
+
+        $reason = match (true) {
+            $response->status() === 429 => PasswordRecoveryException::RATE_LIMITED,
+
+            $response->serverError(),
+            $response->status() === 408 => PasswordRecoveryException::UNAVAILABLE,
+
+            $response->status() === 401,
+            in_array($errorCode, [
+                'session_expired',
+                'session_not_found',
+                'bad_jwt',
+            ], true) => PasswordRecoveryException::SESSION_EXPIRED,
+
+            $errorCode === 'same_password' => PasswordRecoveryException::SAME_PASSWORD,
+
+            $errorCode === 'weak_password' => PasswordRecoveryException::WEAK_PASSWORD,
+
+            default => PasswordRecoveryException::UNEXPECTED,
+        };
+
+        throw new PasswordRecoveryException($reason);
     }
 }
