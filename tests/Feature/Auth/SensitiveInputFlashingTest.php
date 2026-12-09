@@ -51,11 +51,11 @@ class SensitiveInputFlashingTest extends TestCase
         ]);
     }
 
-    public function test_registration_credentials_are_not_flashed(): void
+    public function test_password_recovery_credentials_are_not_flashed(): void
     {
         $this->assertSensitiveFieldsAreNotFlashed([
-            'invite_code' => 'synthetic-invitation-code',
-            'signup_reservation_token' => 'synthetic-reservation-token',
+            'token_hash' => 'synthetic-recovery-token-hash',
+            'recovery_code' => '01234567',
         ]);
     }
 

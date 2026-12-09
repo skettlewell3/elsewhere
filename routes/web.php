@@ -34,26 +34,54 @@ Route::get('/auth/logout/perfect10', function () {
 Route::get(
     '/forgot-password',
     [PasswordRecoveryController::class, 'requestForm']
-)->name('password.request');
+)
+    ->block(120, 15)
+    ->name('password.request');
 
 Route::post(
     '/forgot-password',
     [PasswordRecoveryController::class, 'requestReset']
 )
-    ->middleware('throttle:3,10')
+    ->middleware('throttle:password-recovery-request')
+    ->block(120, 15)
     ->name('password.email');
 
 Route::get(
     '/reset-password',
     [PasswordRecoveryController::class, 'resetForm']
-)->name('password.reset');
+)
+    ->block(120, 15)
+    ->name('password.reset');
 
 Route::post(
     '/reset-password',
+    [PasswordRecoveryController::class, 'verifyCode']
+)
+    ->middleware('throttle:password-recovery-verify')
+    ->block(120, 15)
+    ->name('password.verify');
+
+Route::get(
+    '/reset-password/new',
+    [PasswordRecoveryController::class, 'newPasswordForm']
+)
+    ->block(120, 15)
+    ->name('password.new');
+
+Route::post(
+    '/reset-password/new',
     [PasswordRecoveryController::class, 'resetPassword']
 )
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:password-recovery-update')
+    ->block(120, 15)
     ->name('password.update');
+
+Route::post(
+    '/reset-password/cancel',
+    [PasswordRecoveryController::class, 'cancelRecovery']
+)
+    ->block(120, 15)
+    ->name('password.cancel');
 
 Route::view('/register', 'pages.auth.register')
     ->name('register');

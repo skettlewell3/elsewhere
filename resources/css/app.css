@@ -1090,6 +1090,126 @@
     border-radius: 2px;
 }
 
+/* Password recovery */
+
+.auth-page-header .auth-recovery-step {
+    margin-bottom: .75rem;
+    color: var(--nav-text);
+    font-size: .75rem;
+    font-weight: 600;
+    opacity: .85;
+}
+
+.auth-page-form > .auth-page-notice {
+    margin-top: 0;
+    margin-bottom: 1rem;
+}
+
+.auth-field-help,
+.auth-field-error,
+.auth-password-match {
+    margin: .25rem 0 0;
+    color: var(--nav-text);
+    font-size: .75rem;
+    line-height: 1.5;
+}
+
+.auth-field-error {
+    font-weight: 600;
+    border-left: 2px solid currentColor;
+    padding-left: .5rem;
+}
+
+.auth-recovery-email {
+    margin: .25rem 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Reusable password inputs */
+
+.auth-password-input {
+    position: relative;
+    width: 100%;
+}
+
+.navbar-login-field .auth-password-input input {
+    padding-right: 3.25rem;
+}
+
+.auth-password-toggle {
+    position: absolute;
+    top: 0;
+    right: .125rem;
+    bottom: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 2.75rem;
+
+    background: transparent;
+    color: var(--nav-text);
+
+    border: 0;
+    border-radius: .625rem;
+
+    cursor: pointer;
+}
+
+.auth-password-toggle:hover {
+    background: var(--nav-links-background);
+}
+
+.auth-password-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+}
+
+.auth-password-toggle[hidden],
+.auth-password-toggle svg[hidden],
+.auth-password-match[hidden] {
+    display: none;
+}
+
+/* Password confirmation feedback */
+
+.auth-password-match[data-password-match="match"] {
+    font-weight: 600;
+}
+
+.auth-password-match[data-password-match="mismatch"] {
+    font-weight: 600;
+    border-left: 2px solid currentColor;
+    padding-left: .5rem;
+}
+
+/* Recovery cancellation */
+
+.auth-recovery-cancel {
+    padding: .25rem;
+
+    background: transparent;
+    color: var(--accent);
+
+    border: 0;
+
+    font-size: .875rem;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.auth-recovery-cancel:hover {
+    text-decoration: underline;
+}
+
+.auth-recovery-cancel:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 2px;
+}
 
 /* -- End of Authentication Pages */
 /* -- END OF AUTH */
